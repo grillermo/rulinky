@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build --config web/vite.config.js && touch web/dist/.gitkeep",
-    "test": "node --test web/test/"
+    "test": "node --test 'web/test/*.test.js'"
   },
   "dependencies": {
     "react": "^19.0.0",
