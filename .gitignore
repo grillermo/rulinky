@@ -11,6 +11,11 @@ node_modules/
 # old Rails credentials key (decrypts config/credentials.yml.enc in git history)
 /config/master.key
 
+# Rails leftovers in old checkouts: a credentials key and Rails-side Vite builds
+/config/credentials/
+/public/vite/
+/public/vite-dev/
+
 # local tooling
 .DS_Store
 .tokensave/
