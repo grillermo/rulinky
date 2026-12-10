@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useJSONForm, sendJSON } from '../api.js'
 import { safeHref } from './safeHref.js'
 import { isCreateShortcut } from './createShortcut.js'
@@ -46,6 +46,74 @@ function buildTimelineGroups(items) {
 function LinkAnchor({ href, children, ...rest }) {
   if (!href) return <div {...rest}>{children}</div>
   return <a href={href} target="_blank" rel="noopener noreferrer" {...rest}>{children}</a>
+}
+
+// The note area of a link card. Hovering it shows a pencil; clicking the
+// pencil turns the note into a textarea, and leaving the textarea (a click
+// outside, Tab, or Cmd/Ctrl+Enter) saves it. Escape cancels.
+function NoteEditor({ note, onSave }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(note || '')
+  const cancelled = useRef(false)
+
+  function startEditing() {
+    cancelled.current = false
+    setDraft(note || '')
+    setEditing(true)
+  }
+
+  function finish() {
+    setEditing(false)
+    if (cancelled.current) return
+    if (draft !== (note || '')) onSave(draft)
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Escape') {
+      cancelled.current = true
+      e.currentTarget.blur()
+    } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.currentTarget.blur()
+    }
+  }
+
+  if (editing) {
+    return (
+      <div data-ref="link-note" className="mt-2 px-4">
+        <textarea
+          data-ref="link-note-input"
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={finish}
+          onKeyDown={handleKeyDown}
+          onFocus={e => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+          autoFocus
+          rows={Math.max(2, draft.split('\n').length)}
+          placeholder="Add a note"
+          className="w-full resize-y rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-700 shadow-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div data-ref="link-note" className="group/note relative mt-2 flex min-h-6 items-start gap-2 px-4 text-sm text-gray-600">
+      <div className="min-w-0 flex-1 whitespace-pre-wrap break-words">{note}</div>
+      <button
+        type="button"
+        data-ref="edit-note-button"
+        onClick={startEditing}
+        title={note ? 'Edit note' : 'Add note'}
+        aria-label={note ? 'Edit note' : 'Add note'}
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-400 opacity-0 transition-opacity hover:bg-gray-100 hover:text-gray-700 hover:cursor-pointer focus:opacity-100 group-hover/note:opacity-100"
+      >
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M13.5 3.5l3 3L7 16H4v-3z" />
+          <line x1="11.5" y1="5.5" x2="14.5" y2="8.5" />
+        </svg>
+      </button>
+    </div>
+  )
 }
 
 const NO_LINKS = []
@@ -153,6 +221,20 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
     persistReadState(link.id, nextRead).catch(() => {
       setLinkReadState(link.id, link.read, stickyReadIds.has(link.id))
     })
+  }
+
+  function handleSaveNote(link, nextNote) {
+    const previous = link.note
+    const setNote = value => setLinksState(prev => prev.map(l => (l.id === link.id ? { ...l, note: value } : l)))
+    setNote(nextNote)
+    fetch('/api/links', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: authToken() },
+      body: JSON.stringify({ id: link.id, note: nextNote }),
+      keepalive: true
+    }).then(response => {
+      if (!response.ok) throw new Error('Failed to update note')
+    }).catch(() => setNote(previous))
   }
 
   function handleLinkClick(link) {
@@ -439,11 +521,7 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                             </div>
                           </div>
                         </LinkAnchor>
-                        {link.note && (
-                          <div data-ref="link-note" className="mt-2 px-4 text-sm text-gray-600">
-                            {link.note}
-                          </div>
-                        )}
+                        <NoteEditor note={link.note} onSave={nextNote => handleSaveNote(link, nextNote)} />
                         <div data-ref="link-date" className="mt-2 px-4 text-xs text-gray-400">
                           {link.updatedAt}
                         </div>

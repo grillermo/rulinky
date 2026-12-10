@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"rulinky/internal/auth"
+	"rulinky/internal/store"
 )
 
 func api(t *testing.T, srv *Server, method, body, authHeader string) *httptest.ResponseRecorder {
@@ -177,6 +178,33 @@ func TestAPIUpdate(t *testing.T) {
 	}
 	if after[0].Read != before[0].Read || after[0].UpdatedAt != before[0].UpdatedAt {
 		t.Errorf("owner's link changed by another user: before %+v after %+v", before[0], after[0])
+	}
+}
+
+func TestAPIUpdateNote(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+	ctx := context.Background()
+	u := createUser(t, srv, "me@example.com")
+	l, _, _ := srv.Store.CreateLink(ctx, u.ID, "https://a.com", "old")
+	current := func() store.Link {
+		links, _ := srv.Store.ListLinks(ctx, u.ID)
+		return links[0]
+	}
+
+	rec := api(t, srv, "PATCH", `{"id":"`+l.ID+`","note":"edited"}`, u.APIToken)
+	if got := current(); rec.Code != 200 || *got.Note != "edited" || got.Read != 0 {
+		t.Fatalf("%d %s %+v", rec.Code, rec.Body.String(), got)
+	}
+	api(t, srv, "PATCH", `{"id":"`+l.ID+`","note":""}`, u.APIToken)
+	if got := current(); *got.Note != "" {
+		t.Errorf("note not cleared: %+v", got)
+	}
+	if rec := api(t, srv, "PATCH", `{"id":"`+l.ID+`","note":5}`, u.APIToken); rec.Code != 400 {
+		t.Errorf("non-string note: %d", rec.Code)
+	}
+	other := createUser(t, srv, "other@example.com")
+	if rec := api(t, srv, "PATCH", `{"id":"`+l.ID+`","note":"x"}`, other.APIToken); rec.Code != 404 || *current().Note != "" {
+		t.Errorf("other user's note edit: %d %+v", rec.Code, current())
 	}
 }
 

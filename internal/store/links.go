@@ -77,6 +77,17 @@ func (s *Store) SetLinkRead(ctx context.Context, userID int64, id string, read b
 	return tag.RowsAffected() == 1, nil
 }
 
+// SetLinkNote replaces the note. It leaves updated_at alone, so editing a
+// note does not move the link in the timeline. found is false when the link
+// does not exist or belongs to another user.
+func (s *Store) SetLinkNote(ctx context.Context, userID int64, id, note string) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE links SET note = $3 WHERE id = $2 AND user_id = $1`, userID, id, note)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 // DeleteLink deletes the user's link and its content jobs.
 func (s *Store) DeleteLink(ctx context.Context, userID int64, id string) (bool, error) {
 	found := false

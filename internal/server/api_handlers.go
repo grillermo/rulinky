@@ -81,16 +81,29 @@ func (s *Server) handleAPIUpdate(w http.ResponseWriter, r *http.Request, user st
 		writeParamsError(w, err)
 		return
 	}
+	// The payload carries the id plus "read", "note", or both.
 	id, idOK := params["id"].(string)
-	read, readOK := castBool(params["read"])
-	if !idOK || strings.TrimSpace(id) == "" || !readOK {
+	rawRead, hasRead := params["read"]
+	read, readOK := castBool(rawRead)
+	rawNote, hasNote := params["note"]
+	note, noteOK := rawNote.(string)
+	if !idOK || strings.TrimSpace(id) == "" || (!hasRead && !hasNote) ||
+		(hasRead && !readOK) || (hasNote && !noteOK) {
 		apiError(w, http.StatusBadRequest, "Invalid payload")
 		return
 	}
-	found, err := s.Store.SetLinkRead(r.Context(), user.ID, id, read)
-	if err != nil {
-		s.serverError(w, r, err)
-		return
+	found := true
+	if hasNote {
+		if found, err = s.Store.SetLinkNote(r.Context(), user.ID, id, note); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+	}
+	if found && hasRead {
+		if found, err = s.Store.SetLinkRead(r.Context(), user.ID, id, read); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
 	}
 	if !found {
 		apiError(w, http.StatusNotFound, "Link not found")

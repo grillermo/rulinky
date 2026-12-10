@@ -102,6 +102,26 @@ func TestSetLinkRead(t *testing.T) {
 	}
 }
 
+func TestSetLinkNote(t *testing.T) {
+	st := OpenTest(t)
+	ctx := context.Background()
+	u := newUser(t, st, "me@example.com")
+	l, _, _ := st.CreateLink(ctx, u.ID, "https://a.com", "old")
+	time.Sleep(3 * time.Millisecond)
+
+	other := newUser(t, st, "other@example.com")
+	if ok, err := st.SetLinkNote(ctx, other.ID, l.ID, "hijack"); ok || err != nil {
+		t.Fatalf("other user updated note: ok=%v err=%v", ok, err)
+	}
+	if ok, err := st.SetLinkNote(ctx, u.ID, l.ID, "new note"); !ok || err != nil {
+		t.Fatalf("ok=%v err=%v", ok, err)
+	}
+	links, _ := st.ListLinks(ctx, u.ID)
+	if links[0].Note == nil || *links[0].Note != "new note" || links[0].UpdatedAt != l.UpdatedAt {
+		t.Fatalf("note not set or updated_at moved: %+v", links[0])
+	}
+}
+
 func TestDeleteLink(t *testing.T) {
 	st := OpenTest(t)
 	ctx := context.Background()
