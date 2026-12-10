@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useJSONForm, sendJSON } from '../api.js'
 import { safeHref } from './safeHref.js'
 import { isCreateShortcut } from './createShortcut.js'
+import useRefTooltips from '../lib/useRefTooltips.js'
 
 const TIMELINE_BASE = [173, 27, 26] // rgba(173, 27, 26, 1)
 const TIMELINE_END = [205, 196, 196] // muted, for the far end of the gradient
@@ -50,6 +51,7 @@ function LinkAnchor({ href, children, ...rest }) {
 const NO_LINKS = []
 
 export default function LinksIndex({ links: linksProp, readCount = 0, unreadCount = 0, apiToken }) {
+  useRefTooltips()
   const links = Array.isArray(linksProp) ? linksProp : NO_LINKS
   const [filter, setFilter] = useState('unread')
   const [query, setQuery] = useState('')
@@ -191,18 +193,20 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 text-gray-900 font-sans p-4 flex flex-col items-center">
-      <div id="linksList" className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-        <header className="relative text-center justify-center min-h-[70px] pb-6">
+    <main data-ref="links-page" className="min-h-screen bg-gray-100 text-gray-900 font-sans p-4 flex flex-col items-center">
+      <div id="linksList" data-ref="links-card" className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
+        <header data-ref="page-header" className="relative text-center justify-center min-h-[70px] pb-6">
           <img
             src="https://guillermo-public.s3.us-east-1.amazonaws.com/file-to-s3-uploads/9253d692-d691-4b84-83e3-766c1b99f39b-Image.png?v=20260405"
             alt="Rulinky logo"
+            data-ref="logo"
             className="h-auto w-auto inline-block max-w-[80px]"
           />
-          <div className="absolute right-0 top-0">
+          <div data-ref="menu" className="absolute right-0 top-0">
             <button
               type="button"
               onClick={() => setMenuOpen(open => !open)}
+              data-ref="menu-button"
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition-colors hover:bg-gray-100 hover:cursor-pointer"
               aria-label="Menu"
               aria-haspopup="true"
@@ -215,10 +219,11 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
               </svg>
             </button>
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-40 rounded-lg border border-gray-200 bg-white py-1 text-left shadow-lg z-20">
+              <div data-ref="menu-dropdown" className="absolute right-0 mt-2 w-40 rounded-lg border border-gray-200 bg-white py-1 text-left shadow-lg z-20">
                 <button
                   type="button"
                   onClick={() => sendJSON('DELETE', '/auth')}
+                  data-ref="sign-out-button"
                   className="block w-full px-4 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 hover:cursor-pointer"
                 >
                   Sign out
@@ -229,10 +234,11 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
         </header>
 
         <div>
-          <div className="mb-6 rounded-lg border border-gray-200">
+          <div data-ref="add-link-panel" className="mb-6 rounded-lg border border-gray-200">
             <button
               type="button"
               onClick={() => setFormOpen(open => !open)}
+              data-ref="add-link-toggle-button"
               className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-gray-700 hover:cursor-pointer hover:bg-gray-50"
               aria-expanded={formOpen}
               aria-controls="add-link-form"
@@ -255,6 +261,7 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
             {formOpen && (
               <form
                 id="add-link-form"
+                data-ref="add-link-form"
                 onSubmit={handleCreate}
                 onKeyDown={handleCreateShortcut}
                 className="space-y-3 border-t border-gray-200 p-3"
@@ -263,6 +270,7 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                   <label htmlFor="new-link-url" className="sr-only">Link URL</label>
                   <input
                     id="new-link-url"
+                    data-ref="add-link-url-input"
                     type="url"
                     value={data.url}
                     onChange={e => setData('url', e.target.value)}
@@ -270,23 +278,25 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                     autoFocus
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
-                  {errors.url && <p className="mt-1 text-sm text-red-600">{errors.url}</p>}
+                  {errors.url && <p data-ref="add-link-error" className="mt-1 text-sm text-red-600">{errors.url}</p>}
                 </div>
                 <div>
                   <label htmlFor="new-link-note" className="sr-only">Note</label>
                   <textarea
                     id="new-link-note"
+                    data-ref="add-link-note-input"
                     value={data.note}
                     onChange={e => setData('note', e.target.value)}
                     placeholder="Optional note"
                     rows={2}
                     className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
                   />
-                  {errors.note && <p className="mt-1 text-sm text-red-600">{errors.note}</p>}
-                  {errors.base && <p className="mt-1 text-sm text-red-600">{errors.base}</p>}
+                  {errors.note && <p data-ref="add-link-error" className="mt-1 text-sm text-red-600">{errors.note}</p>}
+                  {errors.base && <p data-ref="add-link-error" className="mt-1 text-sm text-red-600">{errors.base}</p>}
                 </div>
                 <button
                   type="submit"
+                  data-ref="add-link-submit-button"
                   disabled={processing}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800 disabled:opacity-50"
                 >
@@ -301,10 +311,11 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
             )}
           </div>
 
-          <div className="relative mb-4">
+          <div data-ref="search" className="relative mb-4">
             <label htmlFor="link-search" className="sr-only">Search links</label>
             <input
               id="link-search"
+              data-ref="search-input"
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
@@ -315,6 +326,7 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
               <button
                 type="button"
                 onClick={() => setQuery('')}
+                data-ref="clear-search-button"
                 className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 hover:cursor-pointer"
                 aria-label="Clear search"
               >
@@ -326,43 +338,47 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
             )}
           </div>
 
-          <div className="flex p-1 bg-gray-100 rounded-lg mb-6 top-2 z-10 backdrop-blur-sm">
+          <div data-ref="filter-tabs" className="flex p-1 bg-gray-100 rounded-lg mb-6 top-2 z-10 backdrop-blur-sm">
             <button
               onClick={() => setFilter('unread')}
+              data-ref="unread-tab"
               className={`pl-3 flex-1 py-2 text-sm font-medium rounded-md transition-all hover:cursor-pointer ${
                 filter === 'unread' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Unread <span>{displayedUnreadCount}</span>
+              Unread <span data-ref="tab-count">{displayedUnreadCount}</span>
             </button>
             <button
               onClick={() => setFilter('read')}
+              data-ref="read-tab"
               className={`pl-3 flex-1 py-2 text-sm font-medium rounded-md transition-all hover:cursor-pointer ${
                 filter === 'read' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Read <span>{displayedReadCount}</span>
+              Read <span data-ref="tab-count">{displayedReadCount}</span>
             </button>
             <button
               onClick={() => setFilter('all')}
+              data-ref="all-tab"
               className={`pl-3 flex-1 py-2 text-sm font-medium rounded-md transition-all hover:cursor-pointer ${
                 filter === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              All <span>{displayedAllCount}</span>
+              All <span data-ref="tab-count">{displayedAllCount}</span>
             </button>
           </div>
 
-          <div className="min-h-[50vh] flex flex-col">
+          <div data-ref="links-timeline" className="min-h-[50vh] flex flex-col">
             {filteredLinks.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
+              <div data-ref="links-empty" className="text-center py-12 text-gray-500">
                 <p>No links found.</p>
               </div>
             ) : (
               buildTimelineGroups(filteredLinks).map(group => (
-                <div key={`${group.range}-${group.items[0].id}`}>
-                  <div className="sticky top-0 z-10 flex items-center gap-2 bg-white/95 pb-1.5 pt-3 backdrop-blur-sm">
+                <div key={`${group.range}-${group.items[0].id}`} data-ref="month-group">
+                  <div data-ref="month-header" className="sticky top-0 z-10 flex items-center gap-2 bg-white/95 pb-1.5 pt-3 backdrop-blur-sm">
                     <span
+                      data-ref="month-label"
                       className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
                       style={{ background: rangeColor(group.range) }}
                     >
@@ -371,17 +387,18 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                     <span className="h-px flex-1 bg-gray-200" />
                   </div>
                   {group.items.map(link => (
-                    <div key={link.id} className="relative flex gap-3">
-                      <div className="relative flex w-5 shrink-0 justify-center">
+                    <div key={link.id} data-ref="link-row" className="relative flex gap-3">
+                      <div data-ref="timeline-marker" className="relative flex w-5 shrink-0 justify-center">
                         <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-gray-200" />
                         <span
                           className="relative z-[1] mt-6 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white shadow-sm"
                           style={{ background: rangeColor(group.range) }}
                         />
                       </div>
-                      <div className={`min-w-0 flex-1 py-2 rounded-xl border border-gray-200 transition-all${link.read ? ' bg-gray-100 opacity-60' : ''} link-wrapper`}>
+                      <div data-ref="link-card" className={`min-w-0 flex-1 py-2 rounded-xl border border-gray-200 transition-all${link.read ? ' bg-gray-100 opacity-60' : ''} link-wrapper`}>
                         <LinkAnchor
                           href={safeHref(link.url)}
+                          data-ref="link-anchor"
                           data-link-id={link.id}
                           data-link-read={link.read ? '1' : '0'}
                           className="block p-4 active:scale-[0.98] cursor-pointer text-inherit no-underline hover:cursor-pointer"
@@ -390,16 +407,18 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                           <div className="flex justify-between items-start gap-3">
                             <div className="flex-1 min-w-0">
                               <h3
+                                data-ref="link-title"
                                 className="text-lg font-medium text-gray-900 break-all"
                                 title={link.fullTitle}
                               >
                                 {link.title}
                               </h3>
                             </div>
-                            <div className="flex shrink-0 flex-col items-center gap-2">
+                            <div data-ref="link-actions" className="flex shrink-0 flex-col items-center gap-2">
                               <button
                                 type="button"
                                 className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-200 bg-red-50 text-sm transition-colors hover:bg-red-100"
+                                data-ref="delete-link-button"
                                 title="Delete link"
                                 aria-label="Delete link"
                                 onClick={e => handleDelete(e, link.id)}
@@ -410,6 +429,7 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                                 type="button"
                                 className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-sm transition-colors hover:bg-blue-100"
                                 data-role="toggle-read"
+                                data-ref="toggle-read-button"
                                 title={link.read ? 'Mark as unread' : 'Mark as read'}
                                 aria-label={link.read ? 'Mark as unread' : 'Mark as read'}
                                 onClick={e => handleToggleRead(e, link)}
@@ -420,11 +440,11 @@ export default function LinksIndex({ links: linksProp, readCount = 0, unreadCoun
                           </div>
                         </LinkAnchor>
                         {link.note && (
-                          <div className="mt-2 px-4 text-sm text-gray-600">
+                          <div data-ref="link-note" className="mt-2 px-4 text-sm text-gray-600">
                             {link.note}
                           </div>
                         )}
-                        <div className="mt-2 px-4 text-xs text-gray-400">
+                        <div data-ref="link-date" className="mt-2 px-4 text-xs text-gray-400">
                           {link.updatedAt}
                         </div>
                       </div>
